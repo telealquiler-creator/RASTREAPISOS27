@@ -1040,8 +1040,11 @@ export function AccountViews({
               </button>
             )}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h1 className="font-display text-2xl font-extrabold text-[#0f2342]">
-                {isPartnerRole ? 'Cobros' : 'Facturas'}
+              <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold text-[#0f2342]">
+                <span>{isPartnerRole ? 'Cobros' : 'Facturas'}</span>
+                <span className="rounded bg-[#eef2f6] px-2 py-0.5 font-mono text-sm font-bold text-[#475569] tabular-nums">
+                  {accountData.invoices.length}
+                </span>
               </h1>
               {onOpenHelp && (
                 <SectionHelpButton

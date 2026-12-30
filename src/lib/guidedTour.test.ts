@@ -186,7 +186,7 @@ test('full client tour includes Referencia, Informe, Pago, Mi cuenta sections, a
   });
   assert.deepEqual(
     cuentaClient.map((s) => s.ensureView),
-    ['buscar', 'perfil', 'facturas', 'favoritos', 'inmobiliarias-encubiertas', 'contactar']
+    ['buscar', 'perfil', 'facturas', 'favoritos', 'inmobiliarias-encubiertas', 'recorridos', 'contactar']
   );
 
   const cuentaPartner = getGuidedTourStepsForId('cuenta', {

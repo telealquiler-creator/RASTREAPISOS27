@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link2, List, Map as MapIcon, RefreshCw, SlidersHorizontal, X } from 'lucide-react';
+import { LayoutList, Link2, List, Map as MapIcon, RefreshCw, SlidersHorizontal, X } from 'lucide-react';
 import {
   APP_VERSION,
   AppView,
@@ -536,7 +536,23 @@ export default function App() {
 
   const [sortBy, setSortBy] = useState<SortOption>('recent');
   const [visibleCount, setVisibleCount] = useState(30);
-  const [catalogDisplayMode, setCatalogDisplayMode] = useState<'list' | 'map'>('list');
+  const [catalogDisplayMode, setCatalogDisplayMode] = useState<'list' | 'list2' | 'map'>(() => {
+    try {
+      const saved = window.localStorage.getItem('rastreapisos_catalog_display_mode');
+      return saved === 'list2' ? 'list2' : 'list';
+    } catch {
+      return 'list';
+    }
+  });
+  useEffect(() => {
+    if (catalogDisplayMode === 'list' || catalogDisplayMode === 'list2') {
+      try {
+        window.localStorage.setItem('rastreapisos_catalog_display_mode', catalogDisplayMode);
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }, [catalogDisplayMode]);
   const [mapModalListingId, setMapModalListingId] = useState<string | null>(null);
   const [miniMapListingId, setMiniMapListingId] = useState<string | null>(null);
   const [mapFocusListingId, setMapFocusListingId] = useState<string | null>(null);
@@ -3247,9 +3263,6 @@ export default function App() {
   // Filtered & sorted unified listings strictly isolated per signed-in user
   const visibleListings = useMemo(() => {
     const filtered = unifiedCatalogListings.filter((item) => {
-      if (!appliedHasDirectLookup && isListingHiddenAgency(item, hiddenAgencyState)) {
-        return false;
-      }
       if (!effectiveIsAdmin && !canAccessVerifier) {
         const summary = communitySummaryByListingId.get(item.id);
         if (summary?.statusFlag === 'under_review') return false;
@@ -3505,7 +3518,7 @@ export default function App() {
     );
     showToast({
       message: result.added
-        ? 'Movido a «Son inmobiliaria/s encubiertas» y añadido a la lista negra.'
+        ? 'Marcado en marrón y añadido a «Son inmobiliaria/s encubiertas» y lista negra.'
         : 'Restaurado como «Particular» y quitado de la lista negra.',
       actionLabel: result.added ? 'Ver sección' : undefined,
       actionView: result.added ? 'inmobiliarias-encubiertas' : undefined,
@@ -4736,6 +4749,7 @@ export default function App() {
   const pendingInvoicesCount = accountData
     ? accountData.invoices.filter((inv) => inv.status === 'Pendiente').length
     : 0;
+  const totalInvoicesCount = accountData ? accountData.invoices.length : 0;
 
   const activePromoInvoice =
     promoInvoiceId && accountData
@@ -4808,6 +4822,7 @@ export default function App() {
           rented: lists.rented.length,
           hiddenAgencies: hiddenAgencyCount,
           pendingInvoices: pendingInvoicesCount,
+          totalInvoices: totalInvoicesCount,
         }}
         onNavigate={(view) => {
           setCurrentView(view);
@@ -5491,15 +5506,16 @@ export default function App() {
                   </span>
                 </div>
 
-                {/* View mode toggle (Lista / Mapa) */}
+                {/* View mode toggle (Lista / Lista 2 / Mapa) */}
                 <div
                   role="group"
                   data-tour="view-mode-toggle"
-                  aria-label="Cambiar entre vista de lista y mapa"
+                  aria-label="Cambiar entre vista de lista, lista 2 y mapa"
                   className="order-2 mx-auto mt-1.5 flex h-10 shrink-0 items-center rounded-lg border border-[#cfd6df] bg-white p-0.5 min-[520px]:order-4 min-[520px]:mx-0 min-[520px]:mt-0 md:h-9"
                 >
                   <button
                     type="button"
+                    data-testid="view-mode-list"
                     aria-pressed={catalogDisplayMode === 'list'}
                     onClick={() => setCatalogDisplayMode('list')}
                     className={`inline-flex h-full items-center gap-1 rounded-md px-2 text-[11px] font-bold transition-colors sm:px-2.5 ${
@@ -5513,6 +5529,21 @@ export default function App() {
                   </button>
                   <button
                     type="button"
+                    data-testid="view-mode-list2"
+                    aria-pressed={catalogDisplayMode === 'list2'}
+                    onClick={() => setCatalogDisplayMode('list2')}
+                    className={`inline-flex h-full items-center gap-1 rounded-md px-2 text-[11px] font-bold whitespace-nowrap transition-colors sm:px-2.5 ${
+                      catalogDisplayMode === 'list2'
+                        ? 'bg-[#0f2342] text-white'
+                        : 'text-[#4f6278] hover:text-[#0f2342]'
+                    }`}
+                  >
+                    <LayoutList className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Lista 2</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="view-mode-map"
                     aria-pressed={catalogDisplayMode === 'map'}
                     onClick={() => setCatalogDisplayMode('map')}
                     className={`inline-flex h-full items-center gap-1 rounded-md px-2 text-[11px] font-bold transition-colors sm:px-2.5 ${
@@ -5799,11 +5830,24 @@ export default function App() {
                   </button>
                 </div>
               ) : (
-                <div className="space-y-3">
+                <div className={catalogDisplayMode === 'list2' ? 'space-y-2' : 'space-y-3'}>
+                  {catalogDisplayMode === 'list2' && (
+                    <div
+                      aria-hidden="true"
+                      className="hidden rounded-lg border border-[#d8e0ea] bg-[#0f2342] px-3.5 py-2 text-[10px] font-extrabold tracking-wide text-white uppercase lg:grid lg:grid-cols-[118px_138px_minmax(0,1fr)_126px_152px] lg:gap-2.5"
+                    >
+                      <span>Fecha / Foto</span>
+                      <span>Contacto</span>
+                      <span>Inmueble, zona y acciones</span>
+                      <span>Precio / Msjs</span>
+                      <span>Estado</span>
+                    </div>
+                  )}
                   {visibleListings.slice(0, visibleCount).map((listing, index) => (
                     <ListingCard
                       key={listing.id}
                       listing={listing}
+                      layoutVariant={catalogDisplayMode === 'list2' ? 'compact-row' : 'default'}
                       isFavorite={lists.favorites.includes(listing.id)}
                       isContacted={lists.contacted.includes(listing.id)}
                       isNoAnswer={noAnswerIds.includes(listing.id)}

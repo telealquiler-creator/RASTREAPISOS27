@@ -1225,15 +1225,15 @@ export function getGuidedTourStepsForId(
           {
             id: 'filtros-vista-mapa',
             tourId: 'filtros',
-            badge: '',
-            title: 'Cambiar entre Lista y Mapa interactivo',
+            badge: 'Actualizado',
+            title: 'Cambiar entre Lista, Lista 2 y Mapa interactivo',
             summary:
-              'Alterna entre la lista de tarjetas y el mapa interactivo con el total exacto de resultados filtrados.',
-            howTo: 'El mapa se centra siempre en la localidad con más resultados (ej.: València). Pulsa cada círculo con número para ampliar y dividir la zona.',
+              'Alterna entre la vista de tarjetas (Lista), la nueva vista compacta por filas en ordenador (Lista 2) con todas las opciones, y el mapa interactivo con el total exacto de resultados filtrados.',
+            howTo: 'Usa «Lista 2» para escanear más anuncios por pantalla en filas horizontales (con paneles desplegables para Guías Premium y Mensajes TOP). Pulsa «Mapa» para explorar por círculos y pines con precio.',
             bullets: [
-              'Zoom alejado = círculos por localidades · Zoom medio = barrios · Zoom cercano = pines con precio.',
-              'Los círculos con la marca azul «V» incluyen inmuebles en Venta.',
-              'Pulsa un precio para abrir la vista previa y después «Ver anuncio completo».',
+              'Lista = tarjetas completas · Lista 2 = filas compactas con el 100 % de las opciones.',
+              'Tu elección entre Lista y Lista 2 se recuerda en el navegador.',
+              'En Mapa: círculos por localidades/barrios y marca azul «V» si incluyen Venta.',
             ],
             targetSelector: '[data-tour="view-mode-toggle"]',
             ensureView: 'buscar',
@@ -1241,7 +1241,7 @@ export function getGuidedTourStepsForId(
             ensureCartOpen: false,
             scrollAlign: 'center',
             preferPlacement: 'bottom-bar',
-            autoPlayMs: 4400,
+            autoPlayMs: 4600,
           },
         ],
         'Filtros'
@@ -1260,13 +1260,14 @@ export function getGuidedTourStepsForId(
         {
           id: 'anuncio-tipo',
           tourId: 'anuncio',
-          badge: '',
-          title: 'Tipo de inmueble y etiqueta Venta / Alquiler',
+          badge: 'Actualizado',
+          title: 'Insignias ordenadas: Tipo, Particular y ALQUILER / VENTA',
           summary:
-            'Indica de un vistazo si el anuncio es un Piso, Habitación, Estudio, Apartamento o Ático, y si está en Venta o Alquiler.',
-          howTo: 'Los inmuebles en venta muestran además la insignia azul «VENTA» y omiten «/ mes» en el precio.',
+            'De un vistazo ves siempre en este orden: 1º el tipo de inmueble (Piso, Habitación, Estudio...), 2º si es Particular o Inmobiliaria encubierta, y 3º si es ALQUILER o VENTA.',
+          howTo: 'La etiqueta azul cielo «ALQUILER» indica renta mensual y la índigo «VENTA» indica compra (omitiendo «/ mes»).',
           bullets: [
             'En RastreaPisos solo se muestran anuncios de particulares.',
+            'Si marcas el check de inmobiliaria encubierta, la segunda insignia cambia y la tarjeta se pinta en marrón.',
           ],
           targetSelector: '[data-tour="listing-type-badge"]',
           ensureView: 'buscar',
@@ -1274,7 +1275,7 @@ export function getGuidedTourStepsForId(
           ensureCartOpen: false,
           scrollAlign: 'center',
           preferPlacement: 'bottom-bar',
-          autoPlayMs: 3000,
+          autoPlayMs: 3600,
         },
         {
           id: 'anuncio-favorito',
@@ -1531,16 +1532,16 @@ export function getGuidedTourStepsForId(
         {
           id: 'anuncio-descripcion',
           tourId: 'anuncio',
-          badge: '',
-          title: 'Botón Ver Descripción',
+          badge: 'Actualizado',
+          title: 'Botón Ver Descripción (con lectura por voz)',
           summary:
-            'Abre el texto completo del anuncio con condiciones, estancia, gastos incluidos y observaciones del propietario o verificador.',
+            'Abre el texto completo del anuncio con condiciones, estancia, gastos incluidos y observaciones del propietario o verificador. Ahora puedes escucharlo en voz alta.',
           howTo: isLockedBuyer
             ? `Si está capado, para descaparlo solo tienes que ${unlockActionText}.`
-            : 'Pulsa «Ver Descripción» antes de llamar para ir bien preparado.',
+            : 'Pulsa «Ver Descripción» y usa «Escuchar» / «Parar locución» para oír el anuncio sin leer.',
           bullets: [
+            'Incluye botón de locución en voz alta para escuchar cómodamente.',
             'Revisa fianza, duración mínima y requisitos antes de contactar.',
-            'Si el piso está verificado, verás también las notas de nuestro equipo.',
           ],
           targetSelector: '[data-tour="listing-description-btn"]',
           ensureView: 'buscar',
@@ -1548,7 +1549,7 @@ export function getGuidedTourStepsForId(
           ensureCartOpen: false,
           scrollAlign: 'center',
           preferPlacement: 'bottom-bar',
-          autoPlayMs: 3800,
+          autoPlayMs: 4000,
         },
         {
           id: 'anuncio-agendar',
@@ -1617,19 +1618,19 @@ export function getGuidedTourStepsForId(
         {
           id: 'anuncio-informe',
           tourId: 'anuncio',
-          badge: '',
+          badge: 'Actualizado',
           title: hasFullReportAccess
             ? 'Botón Informe del Verificador'
             : 'Botón Informe del Verificador (Premium)',
           summary: hasFullReportAccess
-            ? 'Abre el informe completo con capturas del anuncio, prueba de WhatsApp, observaciones y fecha exacta de comprobación.'
-            : `En anuncios verificados, este botón guarda las capturas e informe completo. Para descaparlo, desbloquea este contacto (${pSingle}) o activa un pase desde ${p1d}.`,
+            ? 'Situado siempre justo antes de «Sin reportes». Abre el informe completo con capturas del anuncio, prueba de WhatsApp, observaciones y fecha exacta de comprobación (o aparece desactivado si aún no está verificado).'
+            : `Situado justo antes de «Sin reportes». En anuncios verificados guarda las capturas e informe completo; para descaparlo desbloquea este contacto (${pSingle}) o activa un pase desde ${p1d}.`,
           howTo: hasFullReportAccess
-            ? 'Pulsa «Informe del Verificador» antes del botón «Sin reportes».'
+            ? 'Pulsa «Informe del Verificador» para abrir las pruebas cuando el anuncio ya esté verificado.'
             : 'Con un pase activo ves todos los informes del verificador sin límite.',
           bullets: [
+            'Aparece alineado inmediatamente antes de «Sin reportes».',
             'Muestra fecha, hora, si responde por WhatsApp y notas del verificador.',
-            'Te permite saber cómo está el piso antes de llamar.',
           ],
           targetSelector: '[data-tour="listing-report-btn"]',
           ensureView: 'buscar',
@@ -1637,7 +1638,7 @@ export function getGuidedTourStepsForId(
           ensureCartOpen: false,
           scrollAlign: 'center',
           preferPlacement: 'bottom-bar',
-          autoPlayMs: 3800,
+          autoPlayMs: 4000,
         },
         {
           id: 'anuncio-propietario-nombre',
@@ -1847,15 +1848,15 @@ export function getGuidedTourStepsForId(
         {
           id: 'anuncio-check-inmobiliaria-encubierta',
           tourId: 'anuncio',
-          badge: 'Nuevo',
-          title: 'Check: Es inmobiliaria encubierta → Lista negra',
+          badge: 'Actualizado',
+          title: 'Check: Es inmobiliaria encubierta (fondo marrón y lista negra)',
           summary:
-            'Si sospechas o confirmas que un supuesto particular es una inmobiliaria, márcalo aquí para proteger al listado.',
+            'Si sospechas o confirmas que un supuesto particular es una inmobiliaria, márcalo aquí: la tarjeta se colorea en marrón, sigue visible en el listado y pasa a tu lista negra.',
           howTo:
-            'Al marcarlo, la ficha y su teléfono pasan a la nueva sección «Son inmobiliaria/s encubiertas».',
+            'Al marcarlo, tanto el anuncio como otros del mismo teléfono quedan pintados en marrón, con etiqueta «Inmobiliaria encubierta», y se añaden a «Son inmobiliaria/s encubiertas».',
           bullets: [
-            'Todas las fichas muestran etiqueta «Particular» o «Inmobiliaria encubierta».',
-            'Otros anuncios del mismo teléfono quedan marcados automáticamente.',
+            'No desaparece del listado ni vacía tus filtros actuales.',
+            'Puedes quitarlo desmarcando el check o desde Mi cuenta → Son inmobiliaria/s encubiertas.',
           ],
           targetSelector: '[data-tour="listing-check-hidden-agency"]',
           ensureView: 'buscar',
@@ -1863,7 +1864,7 @@ export function getGuidedTourStepsForId(
           ensureCartOpen: false,
           scrollAlign: 'center',
           preferPlacement: 'bottom-bar',
-          autoPlayMs: 3900,
+          autoPlayMs: 4200,
         },
         ...(role === 'premium' || role === 'admin'
           ? [
@@ -2589,18 +2590,38 @@ export function getGuidedTourStepsForId(
           {
             id: 'cuenta-inmobiliarias-encubiertas',
             tourId: 'cuenta',
-            badge: 'Nuevo',
+            badge: 'Actualizado',
             title: 'Son inmobiliaria/s encubiertas · Lista negra',
             summary:
-              'Consulta aquí todos los anuncios marcados como inmobiliaria encubierta y gestiona la lista negra de teléfonos.',
+              'Consulta aquí todos los anuncios marcados como inmobiliaria encubierta (resaltados con fondo marrón) y gestiona la lista negra de teléfonos.',
             howTo:
-              'Puedes añadir teléfonos manualmente o quitarlos para devolverlos a «Particular».',
+              'Puedes añadir teléfonos manualmente o quitarlos para devolverlos a «Particular» y quitar el fondo marrón.',
             bullets: [
               'Cada teléfono muestra cuántos anuncios coinciden en el catálogo.',
-              'Los anuncios vuelven al listado como «Particular» al desmarcar el check.',
+              'Los anuncios marcados siguen visibles en marrón en el listado principal.',
             ],
             targetSelector: '[data-tour="hidden-agency-blacklist-panel"]',
             ensureView: 'inmobiliarias-encubiertas',
+            openMobileFilters: false,
+            ensureCartOpen: false,
+            scrollAlign: 'start',
+            preferPlacement: 'bottom-bar',
+            autoPlayMs: 4000,
+          },
+          {
+            id: 'cuenta-recorridos',
+            tourId: 'cuenta',
+            badge: 'Nuevo',
+            title: 'Panel Recorridos con buscador y voz',
+            summary:
+              'Desde Mi cuenta → Recorridos puedes buscar cualquier explicación, filtrar por rol, reproducir la locución con PLAY y saltar al paso exacto sobre la pantalla real.',
+            howTo: 'Pulsa «Ver sobre la pantalla real» en cualquier paso para ir directamente a esa parte de la aplicación.',
+            bullets: [
+              'Todos los pasos y controles se muestran sin barras de desplazamiento.',
+              'También encontrarás las secciones «FAQ´S inmobiliarias» y «FAQS de aplicacion» actualizadas.',
+            ],
+            targetSelector: 'main',
+            ensureView: 'recorridos',
             openMobileFilters: false,
             ensureCartOpen: false,
             scrollAlign: 'start',

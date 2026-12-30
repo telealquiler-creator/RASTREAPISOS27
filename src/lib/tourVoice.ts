@@ -249,6 +249,54 @@ export function estimateNarrationDurationMs(
   return Math.min(28000, Math.max(3000, ms));
 }
 
+const SPEED_FACTOR_BY_ID: Record<TourPlaybackSpeed, number> = {
+  slow: 1.65,
+  normal: 1,
+  fast: 0.625,
+};
+
+/**
+ * Estimates total duration (ms) for a sequence of guided tour steps.
+ * Accounts for active speed and whether spoken narration is enabled.
+ */
+export function estimateTourTotalDurationMs(
+  steps: readonly (TourNarrationStepInput & { autoPlayMs?: number })[],
+  speed: TourPlaybackSpeed = 'normal',
+  withVoice = false
+): number {
+  if (!Array.isArray(steps) || steps.length === 0) return 0;
+  const factor = SPEED_FACTOR_BY_ID[speed] ?? 1;
+  let total = 0;
+  for (const step of steps) {
+    if (withVoice) {
+      total += estimateNarrationDurationMs(buildTourNarrationText(step), speed) + 450;
+    } else {
+      const safeBase =
+        typeof step.autoPlayMs === 'number' &&
+        Number.isFinite(step.autoPlayMs) &&
+        step.autoPlayMs > 0
+          ? step.autoPlayMs
+          : 3800;
+      const clamped = Math.min(12000, Math.max(1200, safeBase));
+      total += Math.round(clamped * factor);
+    }
+  }
+  return total;
+}
+
+/**
+ * Formats a tour duration in milliseconds into a concise Spanish badge label (e.g. "~20 s", "~6 min").
+ */
+export function formatTourDurationLabel(totalMs: number): string {
+  if (!Number.isFinite(totalMs) || totalMs <= 0) return '~0 s';
+  if (totalMs < 60_000) {
+    const secs = Math.max(5, Math.round(totalMs / 5000) * 5);
+    return secs >= 60 ? '~1 min' : `~${secs} s`;
+  }
+  const mins = Math.max(1, Math.round(totalMs / 60_000));
+  return `~${mins} min`;
+}
+
 export function loadTourVoiceDefault(): boolean {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return false;

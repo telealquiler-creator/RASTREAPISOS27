@@ -4,6 +4,7 @@ import {
   ArrowRight,
   CalendarPlus,
   CheckCircle2,
+  Clock,
   Compass,
   CreditCard,
   Eye,
@@ -42,6 +43,8 @@ import {
 import {
   buildTourNarrationText,
   estimateNarrationDurationMs,
+  estimateTourTotalDurationMs,
+  formatTourDurationLabel,
   isSpeechSynthesisSupported,
   loadTourVoiceDefault,
   parseTourStepJump,
@@ -218,6 +221,35 @@ export function GuidedToursView({
     () => countTourStepsById(visibleSteps),
     [visibleSteps]
   );
+
+  const fullTourDurationLabel = useMemo(
+    () =>
+      formatTourDurationLabel(
+        estimateTourTotalDurationMs(fullSteps, playbackSpeed, voiceEnabledDefault)
+      ),
+    [fullSteps, playbackSpeed, voiceEnabledDefault]
+  );
+
+  const activeTourDurationLabel = useMemo(
+    () =>
+      formatTourDurationLabel(
+        estimateTourTotalDurationMs(visibleSteps, playbackSpeed, voiceEnabledDefault)
+      ),
+    [visibleSteps, playbackSpeed, voiceEnabledDefault]
+  );
+
+  const durationByTourId = useMemo(() => {
+    const map = {} as Partial<Record<TourId, string>>;
+    for (const item of roleCatalog) {
+      const stepsForItem = (hasSearch ? visibleSteps : fullSteps).filter(
+        (s) => s.tourId === item.id
+      );
+      map[item.id] = formatTourDurationLabel(
+        estimateTourTotalDurationMs(stepsForItem, playbackSpeed, voiceEnabledDefault)
+      );
+    }
+    return map;
+  }, [roleCatalog, hasSearch, visibleSteps, fullSteps, playbackSpeed, voiceEnabledDefault]);
 
   // Load browser speech synthesis voices
   useEffect(() => {
@@ -485,7 +517,7 @@ export function GuidedToursView({
             className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl bg-[#ff4d36] px-5 text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-[#e63e28]"
           >
             <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-            <span>Ver recorrido completo</span>
+            <span>Ver recorrido completo ({fullTourDurationLabel})</span>
           </button>
         </div>
       </div>
@@ -610,14 +642,23 @@ export function GuidedToursView({
 
           {/* Status + playback speed selector */}
           <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2">
-            <span className="text-[11px] font-bold text-white/80">
-              {autoPlay
-                ? isSpeaking && voiceEnabledDefault
-                  ? 'Explicando con voz...'
-                  : 'Reproduciendo paso a paso...'
-                : voiceEnabledDefault
-                ? 'Voz: ON · Pulsa PLAY para escuchar la guía'
-                : 'Voz: OFF · Activa «Voz» si quieres locución'}
+            <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-bold text-white/80">
+              <span>
+                {autoPlay
+                  ? isSpeaking && voiceEnabledDefault
+                    ? 'Explicando con voz...'
+                    : 'Reproduciendo paso a paso...'
+                  : voiceEnabledDefault
+                  ? 'Voz: ON · Pulsa PLAY para escuchar la guía'
+                  : 'Voz: OFF · Activa «Voz» si quieres locución'}
+              </span>
+              <span
+                data-testid="tours-active-duration"
+                className="inline-flex items-center gap-1 rounded bg-white/15 px-1.5 py-0.5 text-[10.5px] font-extrabold text-[#fef08a] tabular-nums"
+              >
+                <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span>Duración aprox.: {activeTourDurationLabel}</span>
+              </span>
             </span>
             <div
               role="group"
@@ -947,8 +988,8 @@ export function GuidedToursView({
       {/* Overview cards for quick browsing by section */}
       <div className="mt-6">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-lg font-extrabold text-[#06143d]">
-            Todos los recorridos disponibles
+          <h2 className="font-display text-lg font-extrabold text-[#06143d] tabular-nums">
+            Todos los recorridos disponibles ({hasSearch ? filteredCatalog.length : filteredCatalog.length + 1})
           </h2>
           {hasSearch && (
             <span className="text-xs font-semibold text-[#4f6278]">
@@ -961,15 +1002,21 @@ export function GuidedToursView({
           {!hasSearch && (
             <div className="flex flex-col rounded-xl border border-[#0b7a4b]/30 bg-[#ecfdf5]/60 p-5 shadow-xs transition-shadow hover:shadow-md">
               <div className="flex items-start justify-between gap-3">
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0b7a4b] text-white">
-                  <Play className="h-5 w-5 fill-current" aria-hidden="true" />
-                </span>
-                <span className="rounded-md border border-[#a7f3d0] bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#065f46] tabular-nums">
-                  {fullSteps.length} pasos · Recomendado
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-lg bg-[#06143d] px-2 font-mono text-xs font-extrabold text-white tabular-nums">
+                    1
+                  </span>
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0b7a4b] text-white">
+                    <Play className="h-5 w-5 fill-current" aria-hidden="true" />
+                  </span>
+                </div>
+                <span className="inline-flex items-center gap-1 rounded-md border border-[#a7f3d0] bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#065f46] tabular-nums">
+                  <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span>{fullSteps.length} pasos · {fullTourDurationLabel} · Recomendado</span>
                 </span>
               </div>
               <h3 className="mt-3 font-display text-base font-extrabold text-[#06143d]">
-                Recorrido completo por RastreaPisos
+                1. Recorrido completo por RastreaPisos
               </h3>
               <p className="mt-1.5 flex-1 text-sm leading-relaxed text-[#4f6278]">
                 Un paseo guiado paso a paso por toda la interfaz adaptada a tu perfil ({TOUR_ROLE_LABELS[effectiveRole]}).
@@ -994,8 +1041,9 @@ export function GuidedToursView({
             </div>
           )}
 
-          {filteredCatalog.map((item) => {
+          {filteredCatalog.map((item, idx) => {
             const { Icon, iconBgClass } = TOUR_ICON_META[item.id];
+            const displayNumber = hasSearch ? idx + 1 : idx + 2;
             const count = hasSearch
               ? matchingCountsByTour[item.id] ?? 0
               : stepCountsById[item.id] ?? 0;
@@ -1010,17 +1058,25 @@ export function GuidedToursView({
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <span
-                    className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconBgClass}`}
-                  >
-                    <Icon className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <span className="rounded-md border border-[#dce3ec] bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#4f6278] tabular-nums">
-                    {count} {count === 1 ? 'paso' : 'pasos'}
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-lg bg-[#0f2342] px-2 font-mono text-xs font-extrabold text-white tabular-nums">
+                      {displayNumber}
+                    </span>
+                    <span
+                      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconBgClass}`}
+                    >
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                  </div>
+                  <span className="inline-flex items-center gap-1 rounded-md border border-[#dce3ec] bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#4f6278] tabular-nums">
+                    <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span>
+                      {count} {count === 1 ? 'paso' : 'pasos'} · {durationByTourId[item.id] ?? '~0 s'}
+                    </span>
                   </span>
                 </div>
                 <h3 className="mt-3 font-display text-base font-extrabold text-[#06143d]">
-                  {item.label}
+                  {displayNumber}. {item.label}
                 </h3>
                 <p className="mt-1.5 flex-1 text-sm leading-relaxed text-[#4f6278]">
                   {item.description}

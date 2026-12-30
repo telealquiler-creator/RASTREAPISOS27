@@ -39,6 +39,8 @@ import {
 import {
   buildTourNarrationText,
   estimateNarrationDurationMs,
+  estimateTourTotalDurationMs,
+  formatTourDurationLabel,
   isSpeechSynthesisSupported,
   loadTourVoiceDefault,
   parseTourStepJump,
@@ -331,6 +333,14 @@ export function GuidedTourModal({
   const currentTourId: TourId = current?.tourId || activeTourId;
   const currentRef = useRef<GuidedTourStep | undefined>(current);
   currentRef.current = current;
+
+  const tourDurationLabel = useMemo(
+    () =>
+      formatTourDurationLabel(
+        estimateTourTotalDurationMs(steps, playbackSpeed, voiceEnabledDefault)
+      ),
+    [steps, playbackSpeed, voiceEnabledDefault]
+  );
 
   // Reset state cleanly each time the modal opens
   useEffect(() => {
@@ -1281,7 +1291,7 @@ export function GuidedTourModal({
                 <span className="shrink-0 rounded bg-white/15 px-1.5 py-0.5 text-[9px] font-bold text-white/90 leading-none">
                   {TOUR_ROLE_LABELS[effectiveRole]}
                 </span>
-                <span className="truncate text-[9.5px] font-bold text-white/80">
+                <span className="truncate text-[9.5px] font-bold text-white/80 tabular-nums">
                   {autoPlay
                     ? isSpeaking && voiceEnabledDefault
                       ? 'Explicando con voz...'
@@ -1289,6 +1299,8 @@ export function GuidedTourModal({
                     : voiceEnabledDefault
                     ? 'Voz: ON'
                     : 'Voz: OFF'}
+                  {' · '}
+                  {tourDurationLabel}
                 </span>
               </div>
               <div

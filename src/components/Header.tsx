@@ -4,6 +4,7 @@ import { AppView, UserPlan, UserRole } from '../types';
 import { formatPremiumDaysLabel, formatPremiumRemainingLabel } from '../lib/billing';
 import { PROPERTY_GUIDES_CATALOG } from '../lib/propertyGuidesCatalog';
 import { APP_FAQ_ITEMS } from '../lib/appFaq';
+import { getTourCatalogForRole, resolveTourRole } from '../lib/guidedTour';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
 interface HeaderProps {
@@ -22,6 +23,7 @@ interface HeaderProps {
     rented: number;
     hiddenAgencies?: number;
     pendingInvoices?: number;
+    totalInvoices?: number;
   };
   onNavigate: (view: AppView) => void;
   onOpenAuth: (mode: 'login' | 'register') => void;
@@ -58,8 +60,16 @@ interface HeaderProps {
   } | null;
 }
 
+const BUSCAR_BANNER_PHRASES = [
+  '¡Aquí solo verás particulares!',
+  '¡Deja de perder el tiempo y llega antes que el resto!',
+  '¡Sin comisiones de agencia ni intermediarios!',
+  '¡Directo con el propietario, actualizado cada día!',
+  '¡Filtra rápido, contacta por WhatsApp y agenda visitas!',
+] as const;
+
 const VIEW_TITLES: Record<AppView, string> = {
-  buscar: '¡Aquí solo verás particulares!',
+  buscar: BUSCAR_BANNER_PHRASES[0],
   perfil: 'Perfil y copias de seguridad en Google Drive',
   facturas: 'Facturas',
   favoritos: 'Mis favoritos',
@@ -140,6 +150,15 @@ export function Header({
     const timer = window.setInterval(() => setTickNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [premiumRemainingMs]);
+
+  const [bannerPhraseIdx, setBannerPhraseIdx] = useState(0);
+  useEffect(() => {
+    if (currentView !== 'buscar') return;
+    const timer = window.setInterval(() => {
+      setBannerPhraseIdx((prev) => (prev + 1) % BUSCAR_BANNER_PHRASES.length);
+    }, 4500);
+    return () => window.clearInterval(timer);
+  }, [currentView]);
 
   const livePremiumLabel =
     typeof premiumRemainingMs === 'number'
@@ -229,12 +248,44 @@ export function Header({
     ? 'CRM Propietario'
     : 'CRM';
 
-  const accountMenuItems: { label: string; view: AppView; count?: number }[] = [
+  const effectiveHeaderTourRole = resolveTourRole({
+    isAuthenticated,
+    isEffectiveAdmin: isAdmin,
+    role: isCentralRole
+      ? 'central'
+      : userInfo?.roleLabel === 'Distribuidor'
+      ? 'distribuidor'
+      : userInfo?.roleLabel === 'Afiliado'
+      ? 'afiliado'
+      : isVerifierRole
+      ? 'verificador'
+      : isCaptadorRole
+      ? 'captador'
+      : isOwnerRole
+      ? 'propietario'
+      : 'cliente',
+    plan:
+      isAuthenticated &&
+      !hasPremiumGuides &&
+      !isAdmin &&
+      !isPartnerRestrictedRole
+        ? 'freemium'
+        : 'premium',
+  });
+  const toursCount = getTourCatalogForRole(effectiveHeaderTourRole).length + 1;
+
+  const accountMenuItems: {
+    label: string;
+    view: AppView;
+    count?: number;
+    showZeroCount?: boolean;
+  }[] = [
     { label: 'Perfil', view: 'perfil' },
     {
       label: isPartnerRestrictedRole ? 'Cobros' : 'Facturas',
       view: 'facturas',
-      count: counts.pendingInvoices,
+      count: counts.totalInvoices ?? counts.pendingInvoices ?? 0,
+      showZeroCount: true,
     },
     {
       label: isAgendaRole ? 'Mi agenda' : 'Visitas',
@@ -258,7 +309,7 @@ export function Header({
       : []),
     { label: 'Contactar', view: 'contactar' },
     { label: 'FAQS de aplicacion', view: 'faq-app', count: APP_FAQ_ITEMS.length },
-    { label: 'Recorridos y guías de ayuda', view: 'recorridos' },
+    { label: 'Recorridos y guías de ayuda', view: 'recorridos', count: toursCount },
   ];
 
   const utilityMenuItems: {
@@ -267,7 +318,7 @@ export function Header({
     count?: number;
     accent?: 'emerald' | 'blue';
   }[] = [
-    { label: 'Solvente', view: 'certificado', accent: 'emerald' },
+    { label: 'Certificado de Solvencia', view: 'certificado', accent: 'emerald' },
     { label: 'Historia de…', view: 'historia', accent: 'blue' },
     { label: 'FAQ´S inmobiliarias', view: 'faq', count: 44, accent: 'blue' },
     { label: 'Blogs inmobiliarios', view: 'blogs', count: 17, accent: 'emerald' },
@@ -659,7 +710,7 @@ export function Header({
                                   {item.label}
                                 </span>
                                 {typeof item.count === 'number' &&
-                                  item.count > 0 && (
+                                  (item.showZeroCount || item.count > 0) && (
                                     <span className="shrink-0 rounded bg-[#eef2f6] px-1 py-0.5 font-mono text-[9.5px] font-bold text-[#475569] tabular-nums sm:px-1.5 sm:text-[10px]">
                                       {item.count}
                                     </span>
@@ -831,14 +882,17 @@ export function Header({
       <div className="bg-[#06143d] text-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-3 py-1.5 sm:px-5">
           <p
+            key={currentView === 'buscar' ? `buscar-${bannerPhraseIdx}` : currentView}
             data-testid="header-banner-title"
             className={
               currentView === 'buscar'
-                ? 'text-left font-display text-[17px] leading-tight font-extrabold tracking-tight text-white sm:text-[19px] md:text-[21px] lg:text-[23px]'
+                ? 'text-left font-display text-[17px] leading-tight font-extrabold tracking-tight text-white transition-opacity duration-300 sm:text-[19px] md:text-[21px] lg:text-[23px]'
                 : 'text-left text-xs font-semibold sm:text-[13px]'
             }
           >
-            {currentView === 'perfil' && !isAdmin
+            {currentView === 'buscar'
+              ? BUSCAR_BANNER_PHRASES[bannerPhraseIdx]
+              : currentView === 'perfil' && !isAdmin
               ? 'Perfil de usuario'
               : currentView === 'facturas' && isPartnerRestrictedRole
               ? 'Cobros'

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   buildTourNarrationText,
   estimateNarrationDurationMs,
+  estimateTourTotalDurationMs,
+  formatTourDurationLabel,
   loadTourVoiceDefault,
   parseTourStepJump,
   pickPreferredFemaleSpanishVoice,
@@ -107,4 +109,38 @@ test('parseTourStepJump parses 1-based step numbers cleanly and rejects invalid 
   assert.equal(parseTourStepJump('abc', 22), null);
   assert.equal(parseTourStepJump('', 22), null);
   assert.equal(parseTourStepJump('5', 0), null);
+});
+
+test('estimateTourTotalDurationMs and formatTourDurationLabel scale with speed and voice', () => {
+  const sampleSteps = [
+    {
+      title: 'Filtros',
+      summary: 'Filtra pisos por precio y habitaciones.',
+      howTo: 'Pulsa Aplicar para actualizar resultados.',
+      bullets: ['Precio mínimo y máximo', 'Solo particulares'],
+      autoPlayMs: 4000,
+    },
+    {
+      title: 'Mapa',
+      summary: 'Explora los pisos sobre el mapa.',
+      howTo: 'Pulsa cualquier chincheta.',
+      bullets: ['Vista rápida'],
+      autoPlayMs: 4000,
+    },
+  ];
+  assert.equal(estimateTourTotalDurationMs([], 'normal', false), 0);
+  const silentNormal = estimateTourTotalDurationMs(sampleSteps, 'normal', false);
+  const silentSlow = estimateTourTotalDurationMs(sampleSteps, 'slow', false);
+  const silentFast = estimateTourTotalDurationMs(sampleSteps, 'fast', false);
+  const voiceNormal = estimateTourTotalDurationMs(sampleSteps, 'normal', true);
+
+  assert.equal(silentNormal, 8000);
+  assert.ok(silentSlow > silentNormal && silentNormal > silentFast);
+  assert.ok(voiceNormal > silentNormal);
+
+  assert.equal(formatTourDurationLabel(0), '~0 s');
+  assert.equal(formatTourDurationLabel(8000), '~10 s');
+  assert.equal(formatTourDurationLabel(58000), '~1 min');
+  assert.equal(formatTourDurationLabel(125000), '~2 min');
+  assert.equal(formatTourDurationLabel(350000), '~6 min');
 });
